@@ -1,0 +1,46 @@
+version: "3"
+services:
+  redis:
+    image: redis:alpine
+    restart: always
+    ports:
+      - "6379:6379"
+
+  n8n:
+    image: n8nio/n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - EXECUTIONS_MODE=queue
+      - QUEUE_BULL_REDIS_HOST=redis
+      - QUEUE_BULL_REDIS_PORT=6379
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=yourpassword123
+      - WEBHOOK_URL=https://YOUR-ORACLE-IP:5678
+      - N8N_HOST=YOUR-ORACLE-IP
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+      - N8N_CONCURRENCY_PRODUCTION_LIMIT=25
+    depends_on:
+      - redis
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  worker:
+    image: n8nio/n8n
+    command: worker
+    restart: always
+    environment:
+      - EXECUTIONS_MODE=queue
+      - QUEUE_BULL_REDIS_HOST=redis
+      - QUEUE_BULL_REDIS_PORT=6379
+      - N8N_CONCURRENCY_PRODUCTION_LIMIT=25
+    depends_on:
+      - redis
+
+volumes:
+  n8n_data:
